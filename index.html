@@ -77,7 +77,7 @@ li{margin:8px 0}ol{padding-left:20px}
 .spin{display:inline-block;vertical-align:middle;border:2px solid currentColor;border-top-color:transparent;border-radius:100%;height:16px;width:16px;margin-right:6px;animation:rotate .8s linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-#trips{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:20px;padding:9px 13px 9px 16px;white-space:nowrap}#trips svg{display:block;flex:none;pointer-events:none;color:#a6eee9}.hero{justify-content:flex-end}.top strong{font-size:clamp(15px,4.7vw,20px);white-space:nowrap}@media(max-width:390px){.top{padding-inline:12px;gap:6px}.top img{width:28px;height:28px}#trips{padding-inline:10px;gap:4px}}.hero{background-position:center 42%;min-height:clamp(238px,47vw,325px);padding:22px 18px 14px;justify-content:space-between;gap:62px}.hero h1{font-size:clamp(34px,8vw,52px);font-weight:780;letter-spacing:-.04em;text-shadow:0 2px 9px #0a214742;overflow-wrap:anywhere}.hero h1 span{display:block;font-size:.57em;letter-spacing:.015em;font-weight:510;margin-top:1px}.tripline{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.tripline span{display:inline-flex;align-items:center;gap:7px;font-size:clamp(12px,3vw,14px);font-weight:600;background:#06233ce6;padding:8px 11px;border-radius:20px}.tripline svg{width:16px;height:16px;fill:none;stroke:#81ebdc;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}@media(max-width:365px){.hero{padding-inline:12px}.tripline span{padding:7px 8px;gap:4px;font-size:11px}}textarea{display:block;width:100%;margin-top:8px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;padding:12px}.hero h1{max-width:100%}.box{overflow-wrap:anywhere}dialog{max-height:90vh;max-height:92dvh}</style></head>
+#trips{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:20px;padding:9px 13px 9px 16px;white-space:nowrap}#trips svg{display:block;flex:none;pointer-events:none;color:#a6eee9}.hero{justify-content:flex-end}.top strong{font-size:clamp(15px,4.7vw,20px);white-space:nowrap}@media(max-width:390px){.top{padding-inline:12px;gap:6px}.top img{width:28px;height:28px}#trips{padding-inline:10px;gap:4px}}.hero{background-position:center 42%;min-height:clamp(238px,47vw,325px);padding:22px 18px 14px;justify-content:space-between;gap:62px}.hero h1{font-size:clamp(34px,8vw,52px);font-weight:780;letter-spacing:-.04em;text-shadow:0 2px 9px #0a214742;overflow-wrap:anywhere}.hero h1 span{display:block;font-size:.57em;letter-spacing:.015em;font-weight:510;margin-top:1px}.tripline{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.tripline span{display:inline-flex;align-items:center;gap:7px;font-size:clamp(12px,3vw,14px);font-weight:600;background:#06233ce6;padding:8px 11px;border-radius:20px}.tripline svg{width:16px;height:16px;fill:none;stroke:#81ebdc;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}@media(max-width:365px){.hero{padding-inline:12px}.tripline span{padding:7px 8px;gap:4px;font-size:11px}}textarea{display:block;width:100%;margin-top:8px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;padding:12px}.hero h1{max-width:100%}.box{overflow-wrap:anywhere}dialog{max-height:90vh;max-height:92dvh}#toast{pointer-events:none}#amount{font-size:20px}#manual{padding:0;border:none;background:none}#manual summary{font-size:14px;cursor:pointer;padding:6px 0}#manual div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#manual button{background:#e2f2f6;color:#123449;border-radius:12px;min-height:42px;font-size:18px;touch-action:manipulation}#manual button:last-child{grid-column:1/-1;background:#12516b;color:white}</style></head>
 <body>
 <header><div class="top"><strong><img src="icon-192.png" width="36" height="36" alt=""> Neu Pols Tot Obert</strong><button id="trips" data-a="trips" aria-haspopup="dialog" aria-controls="sheet"><span>Viatges</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75 8 10.25 12.5 5.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></header>
 <div id="alert" role="status"></div><main id="view">Obrint les despeses…<noscript>Obre aquesta adreça a Safari o Chrome amb JavaScript activat.</noscript></main><nav aria-label="Navegació principal" id="nav"></nav>
@@ -265,7 +265,8 @@ function expense(x){
  const shared=!!x?.shared;
  const participants=group.map(m=>`<label><input type="checkbox" class="member" value="${m.id}" ${m.id===me||x?.members?.includes(m.id)?'checked':''} ${m.id===me?'disabled':''}> ${esc(m.id===me?(trip.owner||'Jo')+(trip.owner?' (jo)':''):m.name)}</label>`).join('');
  form(x?'Edita la despesa':'Nova despesa',
- input('amount','Import total (€)',x?decimal(shared?x.total:x.amount):'','inputmode="decimal" placeholder="0,00" required')+
+ input('amount','Import total (€)',x?decimal(shared?x.total:x.amount):'','type="text" inputmode="decimal" autofocus autocomplete="off" placeholder="0,00" required')+
+ `<details id="manual"><summary>Teclat manual</summary><div>${[1,2,3,4,5,6,7,8,9,',',0,'⌫'].map(k=>`<button type="button" value="${k}" ${k==='⌫'?'aria-label="Esborra un dígit"':''}>${k}</button>`).join('')}<button type="button" value="done">Fet</button></div></details>`+
  input('when','Data',x?.date||today(),'type="date" required')+
  `<details id="sharing" ${group.length?'':'hidden'}><summary><span id="who">Només jo</span><span id="invite">+ Afegeix persones</span></summary>
  <div class="row"><strong>Qui hi participa?</strong><button class="link" type="button" id="all" ${group.length===1?"hidden":""}>Tothom</button></div>${group.length===1?'<small>Afegeix els companys a Ajustos abans de repartir una despesa.</small>':''}<div class="members">${participants}</div>
@@ -299,7 +300,18 @@ function expense(x){
  by('all').textContent=ids.length===group.length?'Només jo':'Tothom';
  }
  by('all').onclick=()=>{const all=selected().length===group.length;for(const m of sheet.querySelectorAll('.member'))m.checked=m.value===me||!all;preview()};
- by('amount').oninput=preview;
+ const field=by('amount'),pad=by('manual');
+ field.oninput=preview;
+ if(!x)field.focus();
+ pad.onclick=e=>{
+  const key=e.target.closest('button');
+  if(!key)return;
+  const k=key.value;
+  if(k==='done'){pad.open=false;return}
+  const v=field.value.replace('.',',');
+  const next=k==='⌫'?v.slice(0,-1):(!v&&k===','?'0,':v+k);
+  if(k==='⌫'||/^\d*(,\d{0,2})?$/.test(next)){field.value=next;preview()}
+ };
  for(const m of sheet.querySelectorAll('.member'))m.onchange=preview;
  preview();
  if(x){const del=document.createElement('button');del.className='danger';del.textContent='Elimina la despesa';
@@ -356,7 +368,7 @@ async function init(){
   if(registration.waiting)notify();
   registration.onupdatefound=()=>{const w=registration.installing;if(w)w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)notify()}};
   await navigator.serviceWorker.ready;
-  const cache=await caches.open('neupols:'+registration.scope+':1.0.0');
+  const cache=await caches.open('neupols:'+registration.scope+':1.0.1');
   offline=!!(await cache.match(new URL('index.html',registration.scope).href));
   if(!sheet.open&&(page==='settings'||page==='home'))render();
  }catch{by('alert').textContent='No s’ha pogut preparar el mode sense connexió. Torna a obrir l’app amb internet.'}
