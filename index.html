@@ -95,7 +95,6 @@ function cents(s){
  const m=/^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(String(s).trim());
  return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):NaN;
 }
-function part(total,n){return Number.isInteger(n)&&n>=1&&n<=100?Math.round(total/n):NaN}
 function grouped(rows,key){
  const sums=new Map();
  for(const x of rows)sums.set(x[key],(sums.get(x[key])||0)+x.amount);
@@ -161,13 +160,6 @@ async function load(id){
 }
 
 const uid=()=>crypto.randomUUID();
-const me='self';
-function members(){return [{id:me,name:trip.owner||'Jo'},...(trip.roster||[])]}
-function permitted(e,group){
- return e.members?.includes(me)&&e.members.length>=2&&new Set(e.members).size===e.members.length&&
- e.members.includes(e.payer)&&e.members.every(id=>group.some(m=>m.id===id));
-}
-
 function offlineLabel(){return offline?'✓ Disponible sense connexió':'Mode sense connexió pendent de confirmar'}
 function installHelp(){
  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '';
@@ -186,7 +178,7 @@ function nav(){
  by('nav').innerHTML=tabs.map(([id,text,path])=>`<button data-a="${id}" class="${id==='add'?'plus':''}" ${page===id?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${text}</button>`).join('');
 }
 function item(x){
- return `<button class="item" data-a="edit" data-id="${x.id}"><span class="badge">${symbols[x.cat]||'🏷️'}</span><span class="flex">${esc(x.note||cats[x.cat])}<small>${esc(cats[x.cat])} · ${date(x.date)}${x.people>1?' · ÷ '+x.people:''}${x.shared?' · Compartida':''}</small></span><span class="amt">${euro(x.amount)}</span></button>`;
+ return `<button class="item" data-a="edit" data-id="${x.id}"><span class="badge">${symbols[x.cat]||'🏷️'}</span><span class="flex">${esc(x.note||cats[x.cat])}<small>${esc(cats[x.cat])} · ${date(x.date)}</small></span><span class="amt">${euro(x.amount)}</span></button>`;
 }
 const title=t=>`<small>${esc(trip.name)}</small><h1>${t}</h1>`;
 const blank='<div class="empty">Encara no hi ha despeses.<br><button data-a="add" class="link">+ Afegeix la primera</button></div>';
@@ -224,14 +216,11 @@ function stats(){
  ${days.map(([d,n])=>`<div class="day"><button class="row" data-a="date" data-id="${d}">${date(d)}<b>${euro(n)} ›</b></button><div class="track"><i style="width:${100*n/max}%"></i></div></div>`).join('')}</section>`;
 }
 function settings(){
- return title('Ajustos')+'<small>Neu Pols · v1.0.2</small>'+`<section class="box"><h2>${esc(trip.name)}</h2><p>${esc(trip.owner||'Sense nom')} · ${trip.budget?euro(trip.budget):'Sense pressupost'}</p><button class="secondary" data-a="config">Edita el viatge i el pressupost</button><button class="secondary" data-a="trips">Canvia o crea un viatge</button></section>
+ return title('Ajustos')+'<small>Neu Pols · v1.1.0</small>'+`<section class="box"><h2>${esc(trip.name)}</h2><p>${esc(trip.owner||'Sense nom')} · ${trip.budget?euro(trip.budget):'Sense pressupost'}</p><button class="secondary" data-a="config">Edita el viatge i el pressupost</button><button class="secondary" data-a="trips">Canvia o crea un viatge</button></section>
  <section class="box"><h2>Categories</h2><p class="hint">${cats.map(esc).join(' · ')}</p><button class="link" data-a="category">＋ Nova categoria</button></section>
- <section class="box"><h2>Companys de viatge</h2><p class="hint">Afegeix els noms, un per línia. Tu ja hi ets. Només s’utilitzen per calcular la teva part en aquest dispositiu.</p>
- ${(trip.roster||[]).map(m=>'<div class="item"><span class="flex">'+esc(m.name)+'</span><button class="link" data-a="rename" data-id="'+m.id+'">Edita</button></div>').join('')}
- <button class="secondary" data-a="members">＋ Afegeix companys</button></section>
  <section class="box"><h2>Aquest dispositiu</h2><p class="tip">${offlineLabel()}</p><p id="persist">Comprovant l’emmagatzematge…</p>
- <button class="link" data-a="persist">Demana emmagatzematge persistent</button><small>Les dades són locals i no se sincronitzen amb Tricount. Si esborres les dades del lloc o perds el mòbil, no es podran recuperar.</small></section>
- <small>Neu Pols Tot Obert · 1.0 · Valluga © Josef Mallaun / TVB St. Anton am Arlberg</small>`;
+ <button class="link" data-a="persist">Demana emmagatzematge persistent</button><small>Les dades són locals i no se sincronitzen amb cap servei extern. Si esborres les dades del lloc o perds el mòbil, no es podran recuperar.</small></section>
+ <small>Neu Pols Tot Obert · 1.1.0 · Valluga © Josef Mallaun / TVB St. Anton am Arlberg</small>`;
 }
 async function persistence(ask=false){
  let status='El navegador no informa de la persistència.';
@@ -242,16 +231,6 @@ async function persistence(ask=false){
  if(by('persist'))by('persist').textContent=status;
 }
 
-function editMembers(id){
- const list=trip.roster||[], current=list.find(m=>m.id===id);
- form(current?'Edita el nom':'Afegeix companys','<label>Noms<textarea rows="5" id="names" placeholder="Un nom per línia">'+esc(current?.name)+'</textarea></label>',async()=>{
- const names=by('names').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const all=[...members().filter(m=>m.id!==id).map(m=>m.name),...names].map(x=>x.toLowerCase());
- if(!names.length||(current&&names.length!==1)||names.some(n=>n.length>32)||new Set(all).size!==all.length||all.length>100)return invalid('Indica noms diferents de fins a 32 caràcters. Màxim 100 persones.');
- const roster=current?list.map(m=>m.id===id?{...m,name:names[0]}:m):list.concat(names.map(name=>({id:uid(),name})));
- await write('trips',{...trip,roster});await finish('Participants desats');
- });
-}
 function render(){
  nav();view.innerHTML=({home,history:historyPage,stats,settings})[page]();if(page==="settings")persistence();
 }
@@ -281,55 +260,34 @@ async function finish(msg,id=trip.id){
  await load(id);closePanel();render();toast(msg);
 }
 function expense(x){
- const group=members();
- const shared=!!x?.shared;
- const participants=group.map(m=>`<label><input type="checkbox" class="member" value="${m.id}" ${m.id===me||x?.members?.includes(m.id)?'checked':''} ${m.id===me?'disabled':''}> ${esc(m.id===me?(trip.owner||'Jo')+(trip.owner?' (jo)':''):m.name)}</label>`).join('');
  form(x?'Edita la despesa':'Nova despesa',
- input('amount','Import total (€)',x?decimal(shared?x.total:x.amount):'','type="text" inputmode="decimal" name="amount" enterkeyhint="done" autocomplete="off" placeholder="0,00" required')+
+ input('amount','Import (€)',x?decimal(x.amount):'','type="text" inputmode="decimal" name="amount" enterkeyhint="done" autocomplete="off" placeholder="0,00" required')+
 
- input('when','Data',x?.date||today(),'type="date" required')+
- `<details id="sharing" ${group.length?'':'hidden'}><summary><span id="who">Només jo</span><span id="invite">+ Afegeix persones</span></summary>
- <div class="row"><strong>Qui hi participa?</strong><button class="link" type="button" id="all" ${group.length===1?"hidden":""}>Tothom</button></div>${group.length===1?'<small>Afegeix els companys a Ajustos abans de repartir una despesa.</small>':''}<div class="members">${participants}</div>
- <label id="paid" hidden>Qui ha pagat?<select id="payer"></select></label></details>
- <div id="share"></div><small id="hint"></small><strong>Categoria</strong>`+
+ input('when','Data',x?.date||today(),'type="date" required')+'<strong>Categoria</strong>'+
  '<div class="categories">'+cats.map((c,i)=>`<label><input type="radio" name="cat" value="${i}" required ${x?.cat===i?'checked':''}><span><em>${symbols[i]||'🏷️'}</em>${esc(c)}</span></label>`).join('')+'</div>'+
  input('note','Concepte (opcional)',x?.note,'maxlength="100" placeholder="Ex. Dinar a pistes"'),
  async()=>{
- const members=selected(),sharing=members.length>1,payer=by('payer').value;
- if(!members.includes(me))return invalid('Tu sempre hi has de participar.');
- const total=cents(by('amount').value),people=members.length,amount=part(total,people);
- if(sharing&&!permitted({members,payer},group))return invalid('Selecciona com a mínim una altra persona. Tu sempre hi has de participar.');
+ const amount=cents(by('amount').value);
  if(!by('when').value)return invalid('Tria una data.');
  const cat=sheet.querySelector('input[name="cat"]:checked');
  if(!cat)return invalid('Tria una categoria per desar la despesa.');
- if(!(amount>0))return invalid('Indica un import vàlid amb fins a dos decimals i almenys un cèntim per persona.');
- await write('expenses',{id:x?.id||uid(),trip:trip.id,total,amount,people,date:by('when').value,cat:Number(cat.value),shared:sharing,...(sharing?{members,payer,pending:false}:{}),note:by('note').value.trim(),created:x?.created||Date.now()});
+ if(!(amount>0))return invalid('Indica un import vàlid amb fins a dos decimals i superior a zero.');
+ await write('expenses',{id:x?.id||uid(),trip:trip.id,amount,date:by('when').value,cat:Number(cat.value),note:by('note').value.trim(),created:x?.created||Date.now()});
  filter=day='';page='history';await finish('Desat · '+euro(amount));window.scrollTo(0,0);
  });
- function selected(){return !group.length?[me]:Array.from(sheet.querySelectorAll('.member:checked'),m=>m.value)}
- function preview(){
- const ids=selected(),people=ids.length,sharing=people>1;
- by('paid').hidden=!sharing;
- by('who').textContent=sharing?'Jo i '+(people-1)+' més':'Només jo';
- by('invite').textContent=sharing?'Edita participants':'+ Afegeix persones';
- by('hint').textContent=sharing?'Compartida en local · Només se suma la teva part.':'Personal · Només en aquest dispositiu';
- const previous=by('payer').value||x?.payer||me;
- by('payer').innerHTML=group.filter(m=>ids.includes(m.id)).map(m=>option(m.id,m.id===me?trip.owner||'Jo':m.name,previous)).join('');
- const n=part(cents(by('amount').value),people);
- by('share').textContent=(sharing?people+' de '+group.length+' · ':'')+'La meva part · '+(n>0?euro(n):'—');
- by('all').textContent=ids.length===group.length?'Només jo':'Tothom';
- }
- by('all').onclick=()=>{const all=selected().length===group.length;for(const m of sheet.querySelectorAll('.member'))m.checked=m.value===me||!all;preview()};
  const field=by('amount');
- field.oninput=preview;
+ const calc=document.createElement('div');calc.className='pair';calc.style.gridTemplateColumns='repeat(5,1fr)';
+ let operand=null,operator=null;
+ for(const op of ['+','−','×','÷','=']){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=op;b.onclick=()=>{const n=cents(field.value);if(!Number.isFinite(n))return invalid('Indica un import vàlid.');if(operator!==null&&operand!==null){const result=operator==='+'?operand+n:operator==='−'?operand-n:operator==='×'?operand*n/100:n===0?NaN:operand*100/n;if(!Number.isFinite(result)||result<0||result>999999999)return invalid('Resultat no vàlid.');field.value=decimal(Math.round(result));}if(op==='='){operand=operator=null;}else{operand=cents(field.value);operator=op;field.value='';field.focus();}by('err').textContent='';};calc.append(b);}field.parentElement.after(calc);
+
+
  function activateAmount(){
   field.focus();
   try{window.navigator?.virtualKeyboard?.show?.()}catch{}
  }
  field.addEventListener('click',activateAmount);
  if(!x)activateAmount();
- for(const m of sheet.querySelectorAll('.member'))m.onchange=preview;
- preview();
+
  if(x){const del=document.createElement('button');del.className='danger';del.textContent='Elimina la despesa';
  del.onclick=()=>{modal('Elimines aquesta despesa?',`<p>${esc(x.note||cats[x.cat])} · ${euro(x.amount)}</p><button id="yes" class="danger">Elimina definitivament</button><button class="secondary" data-a="close">Cancel·la</button>`);
  by('yes').onclick=async()=>{try{await tx('expenses','readwrite',s=>s.delete(x.id));await finish('Despesa eliminada')}catch(err){fail(err)}}};
@@ -343,7 +301,7 @@ function configure(create){
  const budget=cents(by('budget').value||'0'),name=by('name').value.trim(),start=by('start').value,end=by('end').value;
  if(!name||!Number.isFinite(budget)||end<start)return invalid('Revisa el nom, les dates i el pressupost.');
  const id=x.id||uid();
- await write('trips',{...x,id,budget,name,start,end,owner:by('owner').value.trim()});await selectTrip(id);page='home';filter=day='';await finish('Viatge desat',id);window.scrollTo(0,0);
+ const {roster,...personal}=x;await write('trips',{...personal,id,budget,name,start,end,owner:by('owner').value.trim()});await selectTrip(id);page='home';filter=day='';await finish('Viatge desat',id);window.scrollTo(0,0);
  });
 }
 document.addEventListener('click',async e=>{
@@ -356,7 +314,6 @@ document.addEventListener('click',async e=>{
  case 'add':expense();break;
  case 'edit':expense(rows.find(r=>r.id===id));break;
  case 'config':case 'create':configure(a==='create');break;
- case 'members':case 'rename':editMembers(id);break;
  case 'trips':modal('Els meus viatges',trips.map(t=>`<button class="item" data-a="switch" data-id="${t.id}"><span class="flex">${esc(t.name)}<small>${date(t.start)} – ${date(t.end)}</small></span>${trip.id===t.id?'✓':'›'}</button>`).join('')+'<button class="primary" data-a="create">＋ Nou viatge</button>');break;
  case 'switch':await selectTrip(id);await load(id);closePanel();filter=day='';go('home');break;
  case 'category':form('Nova categoria',input('newCat','Nom','','required maxlength="24"'),async()=>{
@@ -385,7 +342,7 @@ async function init(){
   if(registration.waiting)notify();
   registration.onupdatefound=()=>{const w=registration.installing;if(w)w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)notify()}};
   await navigator.serviceWorker.ready;
-  const cache=await caches.open('neupols:'+registration.scope+':1.0.2');
+  const cache=await caches.open('neupols:'+registration.scope+':1.1.0');
   offline=!!(await cache.match(new URL('index.html',registration.scope).href));
   if(!sheet.open&&(page==='settings'||page==='home'))render();
  }catch{by('alert').textContent='No s’ha pogut preparar el mode sense connexió. Torna a obrir l’app amb internet.'}
