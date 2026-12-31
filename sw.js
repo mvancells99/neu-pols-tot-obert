@@ -1,5 +1,5 @@
 const prefix='neupols:'+self.registration.scope+':';
-const version=prefix+'1.1.1';
+const version=prefix+'1.2.0';
 const resources=['./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(version).then(cache=>cache.addAll(resources.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))));

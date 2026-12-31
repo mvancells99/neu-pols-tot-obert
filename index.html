@@ -83,6 +83,21 @@ body.editing> :is(header,#alert,#view,#nav,#toast){display:none}
 .hero.plain{background:var(--ink);color:var(--paper);min-height:0;gap:18px;padding:24px;overflow-wrap:anywhere}
 .hero.plain h1{color:inherit;text-shadow:none;font-size:clamp(28px,6vw,40px)}
 .hero.plain .tripline span{background:var(--paper);color:var(--ink);text-shadow:none}
+#suggestions{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#suggestions button,.catrow .badge{background:var(--bg);border-radius:11px;font-size:21px}
+.catrow{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;font-weight:600;font-size:15px}
+.catrow .flex{overflow-wrap:anywhere;min-width:0}.catrow button{color:var(--red);width:44px;height:44px;display:grid;place-items:center}
+.catrow small{font-weight:450;white-space:nowrap}
+#liveAmount{display:block;font-size:29px;font-weight:720;background:var(--bg);padding:11px;border:1px solid var(--line);border-radius:11px}
+#dock.floating,#dock:not(.floating) #ops{position:fixed;left:0;right:0;bottom:inherit;max-width:540px;margin:auto;z-index:50;padding:8px;background:#d9dfe5;box-shadow:0 -1px 5px #0001}
+#dock:not(.floating) #ops{padding-bottom:var(--pad)}
+#dock:not(.floating){padding-bottom:0!important}
+#dock.floating{padding-bottom:var(--pad)}#dock.floating #amount{width:min(100%,var(--width,80%));min-width:94px;margin:0 auto 8px;text-align:center;border:none;border-radius:15px;font-size:21px;line-height:26px;padding:5px 12px;color:var(--ink);background:var(--paper);outline:0;caret-color:#2888ff}
+#ops{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#ops button{color:#102b41;background:white;border-radius:8px;font-size:24px;padding:6px 0;line-height:32px;box-shadow:0 1px 1px #0003}
+#ops button:last-child{background:#a0efde;color:#0c4940}
+#mathError:empty{display:none}#mathError{grid-column:1/-1;text-align:center;font-size:14px}
+@media(prefers-color-scheme:dark){#dock.floating,#dock:not(.floating) #ops{background:#303236}#ops button{color:#fff;background:#606265}#dock.floating #amount{background:#48494e;color:white}}
 </style></head>
 <body>
 <header><div class="top"><strong><img src="icon-192.png" width="36" height="36" alt=""> Neu Pols Tot Obert</strong><button id="trips" data-a="trips" aria-haspopup="dialog" aria-controls="sheet"><span>Viatges</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75 8 10.25 12.5 5.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></header>
@@ -180,7 +195,7 @@ async function load(id){
  trips=await tx('trips','readonly',s=>s.getAll());
  trip=trips.find(x=>x.id===id)||trips[0];
  if(!trip){cats=categories;rows=[];return}
- cats=categories.concat(trip.extra);
+ cats=categories.concat(trip.extra);for(const i of trip.removed||[])delete cats[i];
  rows=await tx('expenses','readonly',s=>s.index('trip').getAll(trip.id));
  rows.sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
 }
@@ -204,7 +219,7 @@ function nav(){
  by('nav').innerHTML=tabs.map(([id,text,path])=>`<button data-a="${id}" class="${id==='add'?'plus':''}" ${page===id?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${text}</button>`).join('');
 }
 function item(x){
- return `<button class="item" data-a="edit" data-id="${x.id}"><span class="badge">${symbols[x.cat]||'🏷️'}</span><span class="flex">${esc(x.note||cats[x.cat])}<small>${esc(cats[x.cat])} · ${date(x.date)}</small></span><span class="amt">${euro(x.amount)}</span></button>`;
+ return `<button class="item" data-a="edit" data-id="${x.id}"><span class="badge">${icon(x.cat)}</span><span class="flex">${esc(x.note||cats[x.cat])}<small>${esc(cats[x.cat])} · ${date(x.date)}</small></span><span class="amt">${euro(x.amount)}</span></button>`;
 }
 const title=t=>`<small>${esc(trip.name)}</small><h1>${t}</h1>`;
 const blank='<div class="empty">Encara no hi ha despeses.<br><button data-a="add" class="link">+ Afegeix la primera</button></div>';
@@ -236,17 +251,17 @@ function stats(){
  const segments=groups.map(([k,n])=>{let start=pct;pct+=100*n/total;return colors[k%colors.length]+' '+start+'% '+pct+'%'}).join(',');
  const before=sum(rows.filter(x=>x.date<trip.start)),after=sum(rows.filter(x=>x.date>trip.end));
  return title('Estadístiques')+`<section class="box"><h2>Per categoria</h2><div class="donut" style="background:conic-gradient(${segments})"><div><small>Total</small><b>${euro(total)}</b></div></div>
- ${groups.map(([k,n])=>`<button data-a="cat" data-id="${k}" class="item"><span class="dot" style="background:${colors[k%colors.length]}"></span><span class="flex">${esc(cats[k])}<small>${(100*n/total).toFixed(1).replace('.',',')} %</small></span>${euro(n)} ›</button>`).join('')}</section>
+ ${groups.map(([k,n])=>`<button data-a="cat" data-id="${k}" class="item"><span class="dot" style="background:${colors[k%colors.length]}"></span><span class="flex">${icon(k)} ${esc(cats[k])}<small>${(100*n/total).toFixed(1).replace('.',',')} %</small></span>${euro(n)} ›</button>`).join('')}</section>
  <div class="box"><h2>Quan has gastat?</h2>${[['Abans del viatge',before],['Durant el viatge',total-before-after],['Després del viatge',after]].map(([k,n])=>`<div class="item">${k}<b>${euro(n)}</b></div>`).join('')}</div>
  <section class="box"><h2>Despesa diària</h2><small>Mitjana dels dies amb despeses · ${euro(Math.round(total/days.length))}</small>
  ${days.map(([d,n])=>`<div class="day"><button class="row" data-a="date" data-id="${d}">${date(d)}<b>${euro(n)} ›</b></button><div class="track"><i style="width:${100*n/max}%"></i></div></div>`).join('')}</section>`;
 }
 function settings(){
- return title('Ajustos')+'<small>Neu Pols · v1.1.1</small>'+`<section class="box"><h2>${esc(trip.name)}</h2><p>${esc(trip.owner||'Sense nom')} · ${trip.budget?euro(trip.budget):'Sense pressupost'}</p><button class="secondary" data-a="config">Edita el viatge i el pressupost</button><button class="secondary" data-a="trips">Canvia o crea un viatge</button><button class="danger" data-a="removeTrip">Elimina aquest viatge</button></section>
- <section class="box"><h2>Categories</h2><p class="hint">${cats.map(esc).join(' · ')}</p><button class="link" data-a="category">＋ Nova categoria</button></section>
+ return title('Ajustos')+'<small>Neu Pols · v1.2.0</small>'+`<section class="box"><h2>${esc(trip.name)}</h2><p>${esc(trip.owner||'Sense nom')} · ${trip.budget?euro(trip.budget):'Sense pressupost'}</p><button class="secondary" data-a="config">Edita el viatge i el pressupost</button><button class="secondary" data-a="trips">Canvia o crea un viatge</button><button class="danger" data-a="removeTrip">Elimina aquest viatge</button></section>
+ <section class="box"><h2>Categories</h2><small>Només pots eliminar les categories sense despeses.</small>${categoryList()}<button class="link" data-a="category">＋ Nova categoria</button></section>
  <section class="box"><h2>Aquest dispositiu</h2><p class="tip">${offlineLabel()}</p><p id="persist">Comprovant l’emmagatzematge…</p>
  <button class="link" data-a="persist">Demana emmagatzematge persistent</button><small>Les dades són locals i no se sincronitzen amb cap servei extern. Si esborres les dades del lloc o perds el mòbil, no es podran recuperar.</small></section>
- <small>Neu Pols Tot Obert · 1.1.1 · Valluga © Josef Mallaun / TVB St. Anton am Arlberg</small>`;
+ <small>Neu Pols Tot Obert · 1.2.0 · Valluga © Josef Mallaun / TVB St. Anton am Arlberg</small>`;
 }
 async function persistence(ask=false){
  let status='El navegador no informa de la persistència.';
@@ -290,24 +305,174 @@ function invalid(t){by('err').textContent=t;by('err').scrollIntoView({block:'cen
 async function finish(msg,id=trip.id){
  await load(id);closePanel();render();toast(msg);
 }
-function expense(x){
- form(x?'Edita la despesa':'Nova despesa',
- input('amount','Import (€)',x?decimal(x.amount):'','type="text" inputmode="decimal" name="amount" enterkeyhint="done" autocomplete="off" placeholder="0,00" required')+
+function normalize(v){
+ return v.replace(/-/g,'−').replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g,',');
+}
+function allowed(v){
+ return v.length<=80 && v.split(/[+−×÷]/).every(n=>/^\d{0,7}(,\d{0,2})?$/.test(n));
+}
+function calculate(v){
+ v=normalize(v);
+ if(!allowed(v)||!v)return NaN;
+ const pieces=v.split(/([+−×÷])/);
+ let sum=0n,den=1n,a=0n,b=1n;
+ for(let i=0;i<pieces.length;i+=2){
+  const n=pieces[i],op=pieces[i-1];
+  if(!/\d/.test(n))return NaN;
+  const x=BigInt(cents(n.replace(/^,/,'0,').replace(/,$/,'')));
+  if(op==='×'){a*=x;b*=100n}
+  else if(op==='÷'){if(!x)return NaN;a*=100n;b*=x}
+  else{sum=sum*b+a*den;den*=b;a=op==='−'?-x:x;b=1n}
+ }
+ const top=sum*b+a*den,d=den*b;
+ if(top<0n)return NaN;
+ const rounded=(2n*top+d)/(2n*d);
+ return rounded<=999999999n?Number(rounded):NaN;
+}
+function icon(i){return esc(trip.icons?.[i]||symbols.at(i)||'🏷️')}
+function categoryList(){
+ const counts=new Map();
+ for(const x of rows)counts.set(x.cat,(counts.get(x.cat)||0)+1);
+ return cats.map((name,i)=>{
+  const n=counts.get(i);
+  return `<div class="catrow"><span class="badge">${icon(i)}</span><span class="flex">${esc(name)}</span>${n?`<small>${n} ${n===1?'despesa':'despeses'}</small>`:`<button data-a="dropCat" data-id="${i}" aria-label="Elimina ${esc(name)}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>`}</div>`;
+ }).join('')||'<p>Encara no hi ha categories.</p>';
+}
+function changeData(action,value){
+ return new Promise((ok,fail)=>{
+  const t=db.transaction(['trips','expenses'],'readwrite'),ts=t.objectStore('trips'),es=t.objectStore('expenses');
+  const get=ts.get(trip.id);let problem='';
+  function stop(msg){problem=msg;t.abort()}
+  t.oncomplete=()=>ok('');t.onabort=()=>problem?ok(problem):fail(t.error);
+  get.onsuccess=()=>{
+   const v=get.result;
+   if(!v)return stop('Aquest viatge ja no existeix.');
+   const list=categories.concat(v.extra);
+   for(const k of v.removed||[])delete list[k];
+   if(action==='add'){
+    if(list.some(n=>n.toLowerCase()===value.name.toLowerCase()))return stop('Aquesta categoria ja existeix.');
+    ts.put({...v,extra:v.extra.concat(value.name),icons:{...v.icons,[list.length]:value.emoji}});
+   }else if(action==='drop'){
+    const all=es.index('trip').getAll(v.id);
+    all.onsuccess=()=>{
+     if(all.result.some(x=>x.cat===value))return stop('Aquesta categoria ja té despeses.');
+     ts.put({...v,removed:[...new Set([...(v.removed||[]),value])]});
+    };
+   }else{
+    if(!list[value.cat])return stop('Aquesta categoria ja no existeix. Torna a obrir el formulari.');
+    es.put(value);
+   }
+  };
+ });
+}
+function dropCategory(i){
+ if(!cats[i]||rows.some(x=>x.cat===i))return;
+ modal('Elimines la categoria?',`<p>${icon(i)} <b>${esc(cats[i])}</b></p><p>Només s’eliminarà de ${esc(trip.name)}.</p><button class="secondary" data-a="close">Cancel·la</button><button id="dropYes" class="danger">Elimina la categoria</button>`);
+ by('dropYes').onclick=async e=>{
+  e.currentTarget.disabled=true;
+  try{const msg=await changeData('drop',i);if(filter===String(i))filter='';await finish(msg||'Categoria eliminada')}catch(err){fail(err)}
+ };
+}
+function newCategory(){
+ const suggestions=['☕','🍕','🚕','⛽','🎟️','🏔️','🎿','🏖️','🎁','🎶','🥐','🍷'];
+ form('Nova categoria',input('newCat','Nom','','required maxlength="24" placeholder="Ex. Cafès"')+
+ input('emoji','Emoticona','','required placeholder="Tria’n una o escriu-la" autocomplete="off"')+
+ '<div id="suggestions">'+suggestions.map(v=>`<button type="button">${v}</button>`).join('')+'</div>',async()=>{
+  const name=by('newCat').value.trim(),emoji=by('emoji').value.trim();
+  if(!name)return invalid('Indica el nom.');
+  const units=Intl.Segmenter?Array.from(new Intl.Segmenter('ca',{granularity:'grapheme'}).segment(emoji)):Array.from(emoji.replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu,''));
+  if(units.length!==1||!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u.test(emoji))return invalid('Tria una sola emoticona.');
+  const msg=await changeData('add',{name,emoji});if(msg)return invalid(msg);
+  await finish('Categoria afegida');
+ });
+ by('suggestions').onclick=e=>{if(e.target.tagName==='BUTTON')by('emoji').value=e.target.textContent};
+}
+function amountEditor(field){
+ const dock=by('dock'),bar=by('ops'),result=by('liveAmount'),vv=window.visualViewport;
+ let prev=field.value,caret=prev.length;
+ function locate(){
+  const bottom=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+  dock.style.bottom=bottom+'px';
+  dock.style.setProperty('--pad',bottom>60?'8px':'max(8px,env(safe-area-inset-bottom))');
+ }
+ function show(){
+  const active=document.activeElement===field,formula=active&&/[+−×÷]/.test(field.value);
+  dock.classList.toggle('floating',formula);
+  bar.hidden=!active;result.hidden=!formula;
+  if(formula){
+   dock.style.setProperty('--width',(field.value.length+2)+'ch');
+   const n=calculate(field.value.replace(/[+−×÷]$/,''));
+   result.textContent=Number.isFinite(n)?decimal(n):'—';
+  }
+  locate();
+  by('mathError').textContent='';
+ }
+ function commit(){
+  if(!field.value)return false;
+  const n=calculate(field.value);
+  if(!Number.isFinite(n))return false;
+  field.value=prev=decimal(n);caret=prev.length;show();return true;
+ }
+ field.onfocus=()=>{show();vv?.addEventListener('resize',locate);vv?.addEventListener('scroll',locate)};
+ field.onblur=()=>{
+  vv?.removeEventListener('resize',locate);vv?.removeEventListener('scroll',locate);
+  if(/[+−×÷]/.test(field.value))commit();
+  show();
+ };
+ field.onbeforeinput=e=>{
+  caret=field.selectionStart;
+  if(e.cancelable&&e.data&&e.inputType==='insertText'&&!allowed(normalize(field.value.slice(0,caret)+e.data+field.value.slice(field.selectionEnd))))e.preventDefault();
+ };
+ field.oninput=e=>{
+  const pos=field.selectionStart;let v=normalize(field.value);
+  if(e.inputType==='insertFromPaste'&&/^\d{0,7},\d{3,}$/.test(v))v=decimal(cents(v));
+  if(!allowed(v)){field.value=prev;field.setSelectionRange(caret,caret);return}
+  if(field.value!==v){field.value=v;field.setSelectionRange(pos,pos)}
+  prev=v;caret=field.selectionStart;show();
+ };
+ bar.onpointerdown=bar.onmousedown=e=>e.preventDefault();
+ bar.onclick=e=>{
+  const op=e.target.closest('button')?.value;if(!op)return;
+  field.focus();
+  if(op==='='){
+   if(!commit()){by('mathError').textContent='Revisa el càlcul';return}
+   field.setSelectionRange(field.value.length,field.value.length);return;
+  }
+  let a=field.selectionStart,b=field.selectionEnd;
+  if(a===0&&b===field.value.length)a=b;
+  if(!a)return;
+  if(/[+−×÷]/.test(field.value[a-1]))a--;
+  if(!/\d/.test(field.value.slice(0,a).split(/[+−×÷]/).pop()))return;
+  field.setRangeText(op,a,b,'end');field.oninput({});field.scrollLeft=field.scrollWidth;
+ };
+ field.addEventListener('input',()=>by('mathError').textContent='');
+ field.onkeydown=e=>{if(e.key==='Enter'||e.key==='='){e.preventDefault();if(commit())field.blur();else by('mathError').textContent='Revisa el càlcul'}};
+ return commit;
+}
 
+function expense(x){
+ if(!cats.some(Boolean)){page='settings';render();newCategory();return}
+
+ form(x?'Edita la despesa':'Nova despesa',
+ `<label for="amount">Import (€)</label><output id="liveAmount" hidden></output>
+ <div id="dock"><input id="amount" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${x?decimal(x.amount):''}" placeholder="0,00" required>
+ <div id="ops" hidden><span id="mathError" role="status"></span>${['+','−','×','÷','='].map((op,i)=>`<button type="button" value="${op}" aria-label="${['Suma','Resta','Multiplica','Divideix','Resultat'][i]}">${op}</button>`).join('')}</div></div>`+
  input('when','Data',x?.date||today(),'type="date" required')+'<strong>Categoria</strong>'+
- '<div class="categories">'+cats.map((c,i)=>`<label><input type="radio" name="cat" value="${i}" required ${x?.cat===i?'checked':''}><span><em>${symbols[i]||'🏷️'}</em>${esc(c)}</span></label>`).join('')+'</div>'+
+ '<div class="categories">'+cats.map((c,i)=>`<label><input type="radio" name="cat" value="${i}" required ${x?.cat===i?'checked':''}><span><em>${icon(i)}</em>${esc(c)}</span></label>`).join('')+'</div>'+
  input('note','Concepte (opcional)',x?.note,'maxlength="100" placeholder="Ex. Dinar a pistes"'),
  async()=>{
+ if(!resolveAmount())return invalid('Revisa l’import o acaba el càlcul.');
  const amount=cents(by('amount').value);
  if(!by('when').value)return invalid('Tria una data.');
  const cat=sheet.querySelector('input[name="cat"]:checked');
  if(!cat)return invalid('Tria una categoria per desar la despesa.');
  if(!(amount>0))return invalid('Indica un import vàlid amb fins a dos decimals i superior a zero.');
- await write('expenses',{id:x?.id||uid(),trip:trip.id,amount,date:by('when').value,cat:Number(cat.value),note:by('note').value.trim(),created:x?.created||Date.now()});
+ const message=await changeData('expense',{id:x?.id||uid(),trip:trip.id,amount,date:by('when').value,cat:Number(cat.value),note:by('note').value.trim(),created:x?.created||Date.now()});
+ if(message)return invalid(message);
  filter=day='';page='history';await finish('Desat · '+euro(amount));window.scrollTo(0,0);
  });
  const field=by('amount');
- limitMoney(field);
+ const resolveAmount=amountEditor(field);
  function activateAmount(){
   field.focus();
   try{window.navigator?.virtualKeyboard?.show?.()}catch{}
@@ -370,10 +535,8 @@ document.addEventListener('click',async e=>{
  case 'config':case 'create':configure(a==='create');break;
  case 'trips':modal('Els meus viatges',trips.map(t=>`<button class="item" data-a="switch" data-id="${t.id}"><span class="flex">${esc(t.name)}<small>${date(t.start)} – ${date(t.end)}</small></span>${trip?.id===t.id?'✓':'›'}</button>`).join('')+'<button class="primary" data-a="create">＋ Nou viatge</button>');break;
  case 'switch':await selectTrip(id);await load(id);closePanel();filter=day='';go('home');break;
- case 'category':form('Nova categoria',input('newCat','Nom','','required maxlength="24"'),async()=>{
- const name=by('newCat').value.trim();
- if(!name||cats.some(c=>c.toLowerCase()===name.toLowerCase()))return invalid('Tria un nom nou.');
- await write('trips',{...trip,extra:trip.extra.concat(name)});await finish('Categoria afegida')});break;
+ case 'category':newCategory();break;
+ case 'dropCat':dropCategory(Number(id));break;
  case 'cat':case 'date':case 'history':filter=a==='cat'?id:'';day=a==='date'?id:'';go('history');break;
  default:go(a);
  }
@@ -396,7 +559,7 @@ async function init(){
   if(registration.waiting)notify();
   registration.onupdatefound=()=>{const w=registration.installing;if(w)w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)notify()}};
   await navigator.serviceWorker.ready;
-  const cache=await caches.open('neupols:'+registration.scope+':1.1.1');
+  const cache=await caches.open('neupols:'+registration.scope+':1.2.0');
   offline=!!(await cache.match(new URL('index.html',registration.scope).href));
   if(!sheet.open&&(page==='settings'||page==='home'))render();
  }catch{by('alert').textContent='No s’ha pogut preparar el mode sense connexió. Torna a obrir l’app amb internet.'}
